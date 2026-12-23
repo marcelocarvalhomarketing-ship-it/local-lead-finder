@@ -1,0 +1,14 @@
+__pycache__/
+.env
+*.env
+listas/
+job.json
+businesses.json
+checks.json
+searched.json
+*.html
+!assets/pagina.html
+*.csv
+!assets/us-cities.csv
+references/
+.public

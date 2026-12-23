@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lead list</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;background:#0b1120;color:#f8fafc;margin:0;padding:24px}a{color:#60a5fa}
+.bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}label{display:flex;flex-direction:column;font-size:12px;color:#94a3b8;gap:4px}
+input,select,button{font:inherit;color:#f8fafc;background:#172133;border:1px solid #334155;border-radius:8px;padding:8px;min-height:36px}
+button{cursor:pointer}button.go{background:#34d399;color:#0b1120;border-color:#34d399;font-weight:600}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid #34d399;outline-offset:2px}.wrap{overflow:auto;border:1px solid #334155;border-radius:8px}
+table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:8px 12px;border-bottom:1px solid #334155;text-align:left}th button{border:0;background:none;padding:0;color:#94a3b8}
+</style></head><body>
+<h1>Lead list</h1><p>Filter, uncheck what you do not want and download. Nothing is sent from this page.</p>
+<div class="bar" id="filters"></div><div class="bar" id="actions"></div><p id="info" role="status"></p><div class="wrap" id="table"></div><div class="bar" id="pager"></div>
+<script>
+const DATA=/*DATA*/[];
+const SAFE="Safe to Send",f={},off=new Set();let sort="state",dir=1,page=0;
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n.startsWith("on"))e[n]=v;else if(n==="text")e.textContent=v;else e[n]=v}e.append(...k);return e};
+const safe=r=>r.email&&r.check===SAFE;
+const uniq=k=>[...new Set(DATA.map(r=>r[k]).filter(Boolean))].sort();
+const any=[["","All"]],yn=[...any,["yes","Yes"],["no","No"]];
+function pick(k,name,opts){const s=el("select",{onchange:()=>{f[k]=s.value;page=0;draw()}},...opts.map(([v,t])=>el("option",{value:v,text:t})));s.id="f_"+k;return el("label",{},name,s)}
+const q=el("input",{type:"search",oninput:()=>{f.q=q.value.toLowerCase();page=0;draw()}});
+filters.append(el("label",{},"Search",q),pick("state","State",[...any,...uniq("state").map(v=>[v,v])]),pick("city","City",[...any,...uniq("city").map(v=>[v,v])]),
+ pick("has_site","Website?",yn),pick("email","Has e-mail?",yn),pick("check","E-mail verified?",[...any,["safe","Safe to send"],["bad","Do not send"],["none","Not verified"]]),pick("instagram","Instagram",yn),pick("facebook","Facebook",yn));
+const match=r=>(!f.q||[r.name,r.email,r.phone,r.website,r.city].join(" ").toLowerCase().includes(f.q))&&(!f.state||r.state===f.state)&&(!f.city||r.city===f.city)
+ &&["has_site","email","instagram","facebook"].every(k=>!f[k]||(f[k]==="yes")===Boolean(r[k]))&&(!f.check||(f.check==="safe"?safe(r):f.check==="bad"?r.check&&r.check!==SAFE:r.email&&!r.check));
+const HEAD=["email","first_name","company_name","phone","website","city","state","google_reviews","google_rating","google_profile","instagram","facebook","debounce","has_website"];
+function download(list,name){const cell=v=>{const s=String(v??"").replace(/^([=@\t\r])/,"'$1");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const lines=list.map(r=>[r.email,"there",r.name,r.phone,r.website,r.city,r.state,r.reviews,r.rating,r.google,r.instagram,r.facebook,r.check||(r.email?"Not verified":"No email"),r.has_site?"Yes":"No"].map(cell).join(","));
+ const a=el("a",{href:URL.createObjectURL(new Blob([[HEAD.join(","),...lines].join("\r\n")],{type:"text/csv"})),download:name});document.body.append(a);a.click();a.remove()}
+const COLS=[["name","Business"],["state","State"],["city","City"],["rating","Rating"],["reviews","Reviews"],["email","E-mail"],["check","Verified?"],["has_site","Website"],[null,"Profiles"],["phone","Phone"]];
+const link=(u,t)=>/^https?:/i.test(u||"")?el("a",{href:u,target:"_blank",rel:"noopener",text:t}):null;
+function draw(){const list=DATA.filter(match).sort((a,b)=>{const x=a[sort],y=b[sort];if(x===""||x==null||y===""||y==null)return (x===""||x==null)-(y===""||y==null);return (typeof x==="string"?x.localeCompare(y):x-y)*dir});
+ const chosen=list.filter(r=>!off.has(r)),good=chosen.filter(safe),rest=chosen.filter(r=>!safe(r)),pages=Math.max(1,Math.ceil(list.length/100));page=Math.min(page,pages-1);
+ const only=el("button",{text:f.check==="safe"?"Showing approved only (see all)":"Keep only approved",onclick:()=>{f.check=f.check==="safe"?"":"safe";f_check.value=f.check;page=0;draw()}});
+ const b1=el("button",{className:"go",text:`Download for Instantly (${good.length})`,disabled:!good.length,onclick:()=>download(good,"instantly.csv")});
+ const b2=el("button",{text:`Download for other channels (${rest.length})`,disabled:!rest.length,onclick:()=>download(rest,"other-channels.csv")});
+ actions.replaceChildren(only,b1,b2);info.textContent=`${list.length} businesses, ${chosen.length} selected, ${good.length} approved for e-mail.`;
+ const all=el("input",{type:"checkbox",ariaLabel:"Select all filtered",checked:list.every(r=>!off.has(r)),onchange:()=>{list.forEach(r=>all.checked?off.delete(r):off.add(r));draw()}});
+ const th=([k,t])=>el("th",{},k?el("button",{text:t+(sort===k?(dir>0?" ↑":" ↓"):""),onclick:()=>{dir=sort===k?-dir:1;sort=k;draw()}}):t);
+ const tr=r=>{const box=el("input",{type:"checkbox",ariaLabel:r.name,checked:!off.has(r),onchange:()=>{box.checked?off.delete(r):off.add(r);draw()}});
+  const links=[link(r.google,"Google"),link(r.facebook,"Facebook"),link(r.instagram,"Instagram")].filter(Boolean).flatMap((a,i)=>i?[" · ",a]:[a]);
+  const td=v=>el("td",{},v);return el("tr",{},td(box),td(r.name),td(r.state),td(r.city||"—"),td(String(r.rating??"—")),td(String(r.reviews??"—")),td(r.email||"—"),
+   td(!r.email?"No e-mail":safe(r)?"Safe to send":r.check?"Do not send":"Not verified"),td(r.has_site?link(r.website,"Yes")||"Yes":"No"),el("td",{},...links),td(r.phone||"—"))};
+ table.replaceChildren(el("table",{},el("thead",{},el("tr",{},el("th",{},all),...COLS.map(th))),el("tbody",{},...list.slice(page*100,page*100+100).map(tr))));
+ pager.replaceChildren(el("button",{text:"Previous",disabled:!page,onclick:()=>{page--;draw()}}),el("span",{text:`Page ${page+1} of ${pages}`}),el("button",{text:"Next",disabled:page>=pages-1,onclick:()=>{page++;draw()}}))}
+draw();
+</script></body></html>
