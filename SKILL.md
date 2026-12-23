@@ -28,13 +28,13 @@ Create a folder for the list (e.g. `~/lead-lists/roofing-fl`) with a `job.json` 
 ```json
 {"terms": ["roofing contractor"], "states": ["FL"], "name_must_match": "roof", "exclude_words": ["supply", "store"]}
 ```
-Other fields: `cities`, `min_population`, `max_cities`, `min_reviews`, `max_reviews`, `min_rating`, `drop_leaders`. Painting franchises and paint stores are already excluded (`assets/franchises.json`); put the franchises of the requested niche in `exclude_words`.
+Other fields: `niche` (the short name of the list, e.g. `roofing`), `cities`, `min_population`, `max_cities`, `min_reviews`, `max_reviews`, `min_rating`, `drop_leaders`. Painting franchises and paint stores are already excluded (`assets/franchises.json`); put the franchises of the requested niche in `exclude_words`.
 
 1. `lead_finder.py plan --job DIR`: show the number of cities and the cost. Ask before going on.
 2. `lead_finder.py search --job DIR --max-usd <approved amount>` (in the background if long).
 3. `lead_finder.py emails --job DIR`.
 4. To verify: `lead_finder.py verify --job DIR` shows the cost; after the yes, add `--yes`. With another tool (a connector in the conversation), verify with it and save the results with `lead_finder.py import-checks --job DIR results.csv` (columns `email,result`).
-5. `lead_finder.py build --job DIR`: open `list.html` for the person. It also writes `instantly.csv` (approved only) and `other-channels.csv`.
+5. `lead_finder.py build --job DIR`: open `list.html` for the person. It also writes `instantly.csv` (approved only), `other-channels.csv` and `leads.json` (the same rows, for other tools).
 
 **Instantly**: by default the person imports `instantly.csv`. If an Instantly connector is available and they ask, ask first: upload to a list only, or add to a campaign (which one)? Confirm the count and the name. An active campaign starts sending by itself.
 

@@ -9,7 +9,7 @@ verify --job DIR [--yes]       verifies e-mails with DeBounce (without --yes it 
 import-checks --job DIR CSV    results from another verifier (columns email,result)
 build  --job DIR               filterable page (list.html) and CSV files
 """
-import argparse, base64, csv, json, os, re, sys, urllib.parse, urllib.request
+import argparse, base64, csv, datetime, json, os, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent.parent
 USD_PER_CITY_TERM = 0.002
 SAFE = "Safe to Send"
 UA = {"User-Agent": "Mozilla/5.0 (local-lead-finder)"}
-DEFAULTS = {"terms": ["house painters"], "states": [], "cities": [], "min_population": 10000, "max_cities": 0,
+DEFAULTS = {"niche": "", "terms": ["house painters"], "states": [], "cities": [], "min_population": 10000, "max_cities": 0,
             "min_reviews": 15, "max_reviews": 150, "min_rating": 4.0, "name_must_match": "", "exclude_words": [], "drop_leaders": True}
 NOT_A_SITE = ("facebook.com", "instagram.com", "yelp.com", "google.com", "sites.google.com", "wixsite.com", "business.site", "linktr.ee", "nextdoor.com", "angi.com", "thumbtack.com")
 LEGAL = re.compile(r"(?:^|[\s,.\-]+)(l\.?\s?l\.?\s?c|l\.?l\.?p|p\.?l\.?l\.?c|inc(?:orporated)?|corp(?:oration)?|co|ltd|company)\b[\s.,]*$", re.I)
@@ -323,6 +323,8 @@ def cmd_build(args):
             w.writerow(HEAD)
             w.writerows([["'" + v if isinstance(v, str) and v[:1] in ("=", "@") else v for v in line(r)] for r in part])
         print(f"{name}: {len(part)}")
+    cfg = config(args.job)
+    save(args.job, "leads.json", {"niche": cfg["niche"] or cfg["terms"][0], "created": datetime.date.today().isoformat(), "rows": data})
     page = (HERE / "assets" / "page.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     (job / "list.html").write_text(page.replace("/*DATA*/[]", payload), encoding="utf-8")

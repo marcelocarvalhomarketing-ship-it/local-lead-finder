@@ -38,6 +38,7 @@ class LeadFinderTest(unittest.TestCase):
             self.assertIn("info@acme.example,there,Acme Painting,", text)
             self.assertNotIn("Few", text)
             self.assertIn("Acme Painting", (Path(tmp) / "list.html").read_text())
+            self.assertEqual(lf.load(tmp, "leads.json", {})["niche"], "house painters")
 
     def test_search_respects_the_cap(self):
         with tempfile.TemporaryDirectory() as tmp:
