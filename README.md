@@ -14,3 +14,6 @@ Keys stay on the user's own computer. Nothing is sent without confirmation.
 
 ## Tests
 `python3 -m unittest discover -s tests`
+
+## License
+MIT. See [LICENSE](LICENSE).
